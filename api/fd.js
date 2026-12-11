@@ -1,15 +1,11 @@
 const FIREBASE_FDS_URL = "https://reactions-maker-site-default-rtdb.firebaseio.com/fds.json";
 
 async function safeFetch(url) {
-  const fetchFn = typeof globalThis.fetch === "function"
-    ? globalThis.fetch.bind(globalThis)
-    : (await import("node-fetch")).default;
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
 
   try {
-    const res = await fetchFn(url, {
+    const res = await fetch(url, {
       method: "GET",
       headers: { Accept: "application/json" },
       signal: controller.signal
@@ -68,7 +64,7 @@ function evaluateFlags(cfg) {
   return "LOCKED";
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -117,4 +113,6 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("fd handler error:", err);
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    return res.status(20
+    return res.status(200).send("ERR");
+  }
+};
