@@ -1,5 +1,4 @@
 const FIREBASE_FDS_URL = "https://reactions-maker-site-default-rtdb.firebaseio.com/fds.json";
-const FIREBASE_USERS_URL = "https://reactions-maker-site-default-rtdb.firebaseio.com/users.json";
 
 async function safeFetch(url) {
   const fetchFn = typeof globalThis.fetch === "function"
@@ -25,12 +24,10 @@ async function safeFetch(url) {
 function findRecordById(dataObj, targetId) {
   if (!dataObj || typeof dataObj !== "object") return null;
 
-  // Direct key match
   if (Object.prototype.hasOwnProperty.call(dataObj, targetId) && dataObj[targetId]) {
     return dataObj[targetId];
   }
 
-  // Nested / field match (record.id === targetId)
   for (const key of Object.keys(dataObj)) {
     const item = dataObj[key];
     if (item && typeof item === "object" && String(item.id || "").trim() === targetId) {
@@ -46,17 +43,25 @@ function evaluateFlags(cfg) {
   const voice = Boolean(cfg.voice);
   const pic = Boolean(cfg.pic);
 
-  // All 4 options ON
+  // All 4 options ON -> F
   if (demo && text && voice && pic) return "F";
 
-  // Single-flag & combo rules
+  // Demo only -> D
   if (demo && !text && !voice && !pic) return "D";
+
+  // Text only -> T
   if (!demo && text && !voice && !pic) return "T";
+
+  // Voice + Text -> VM
   if (!demo && text && voice && !pic) return "VM";
+
+  // Pic + Text -> PT
   if (!demo && text && pic && !voice) return "PT";
+
+  // Pic + Voice -> PV
   if (!demo && voice && pic && !text) return "PV";
 
-  // Extra combinations support if admin enables multiple flags
+  // Extra combinations
   if (demo && text && !voice && !pic) return "DT";
   if (!demo && text && voice && pic) return "VPT";
 
@@ -87,11 +92,9 @@ export default async function handler(req, res) {
     const fdRecord = findRecordById(allFds, incomingId);
 
     let code = "LOCKED";
-    let source = "none";
     let flags = { demo: false, text_messages: false, voice: false, pic: false };
 
     if (fdRecord && typeof fdRecord === "object") {
-      source = "fds";
       flags = {
         demo: Boolean(fdRecord.demo),
         text_messages: Boolean(fdRecord.text_messages ?? fdRecord.text),
@@ -99,22 +102,12 @@ export default async function handler(req, res) {
         pic: Boolean(fdRecord.pic)
       };
       code = evaluateFlags(flags);
-    } else {
-      // Fallback to /users if ID not found in /fds
-      const allUsers = await safeFetch(FIREBASE_USERS_URL);
-      const userRecord = findRecordById(allUsers, incomingId);
-      if (userRecord && String(userRecord.status || "").toLowerCase() === "active") {
-        source = "users";
-        code = "F";
-        flags = { demo: true, text_messages: true, voice: true, pic: true };
-      }
     }
 
     if (format === "json") {
       return res.status(200).json({
         id: incomingId,
         code,
-        source,
         flags
       });
     }
@@ -124,6 +117,4 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("fd handler error:", err);
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    return res.status(200).send("ERR");
-  }
-}
+    return res.status(20
