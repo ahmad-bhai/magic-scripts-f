@@ -2,11 +2,12 @@
   "version": 2,
   "rewrites": [
     { "source": "/fd", "destination": "/api/fd.js" },
-    { "source": "/api/fd", "destination": "/api/fd.js" }
+    { "source": "/api/fd", "destination": "/api/fd.js" },
+    { "source": "/a", "destination": "/api/a.js" },
+    { "source": "/api/a", "destination": "/api/a.js" }
   ],
   "functions": {
-    "api/fd.js": {
-      "maxDuration": 15
-    }
+    "api/fd.js": { "maxDuration": 15 },
+    "api/a.js": { "maxDuration": 15 }
   }
 }
