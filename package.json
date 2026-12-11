@@ -1,4 +1,9 @@
 {
-  "name": "ms-feedbacks",
-  "version": "1.0.0"
+  "name": "ms-feedbacks-dispatcher",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "gramjs": "^2.24.0",
+    "input": "^1.0.3"
+  }
 }
