@@ -8,20 +8,37 @@ const {
 
 function readBody(req) {
   return new Promise((resolve) => {
-    if (req.body && typeof req.body === "object") return resolve(req.body);
+    if (req && req.body && typeof req.body === "object") {
+      resolve(req.body);
+      return;
+    }
     let data = "";
-    req.on("data", (chunk) => { data += chunk; });
-    req.on("end", () => {
-      try { resolve(data ? JSON.parse(data) : {}); } catch (_) { resolve({}); }
+    if (!req || typeof req.on !== "function") {
+      resolve({});
+      return;
+    }
+    req.on("data", (chunk) => {
+      data += chunk;
     });
-    req.on("error", () => resolve({}));
+    req.on("end", () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch (_) {
+        resolve({});
+      }
+    });
+    req.on("error", () => {
+      resolve({});
+    });
   });
 }
 
 function parseList(val) {
-  if (Array.isArray(val)) return val.map((x) => String(x).trim()).filter(Boolean);
+  if (Array.isArray(val)) {
+    return val.map((x) => String(x || "").trim()).filter(Boolean);
+  }
   return String(val || "")
-    .split(/\n|,/)
+    .split(/[\n,]+/)
     .map((x) => x.trim())
     .filter(Boolean);
 }
@@ -31,19 +48,30 @@ module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
 
   if (req.method === "GET") {
-    const id = String(req.query?.id || "").trim();
-    if (!id) return res.status(400).json({ ok: false, error: "id parameter required" });
-    const code = await verifyIdFromFd(id);
-    return res.status(200).json({
-      ok: true,
-      id,
-      code,
-      allowedTypes: ALLOWED_MODES_BY_CODE[code] || [],
-      totalBotsConfigured: BOTS_CONFIG.length
-    });
+    const id = String((req.query && req.query.id) || "").trim();
+    if (!id) {
+      return res.status(400).json({ ok: false, error: "id parameter required" });
+    }
+    try {
+      const code = await verifyIdFromFd(id);
+      return res.status(200).json({
+        ok: true,
+        id,
+        code,
+        allowedTypes: ALLOWED_MODES_BY_CODE[code] || [],
+        totalBotsConfigured: BOTS_CONFIG.length
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: (err && err.message) || "Verification failed"
+      });
+    }
   }
 
   if (req.method !== "POST") {
@@ -58,9 +86,15 @@ module.exports = async function handler(req, res) {
     const photoUrls = parseList(body.photoUrls);
     const voiceUrls = parseList(body.voiceUrls);
 
-    if (!id) return res.status(400).json({ ok: false, error: "Access ID required" });
-    if (!target) return res.status(400).json({ ok: false, error: "Target username or ID required" });
-    if (!messages.length) return res.status(400).json({ ok: false, error: "At least one message required" });
+    if (!id) {
+      return res.status(400).json({ ok: false, error: "Access ID required" });
+    }
+    if (!target) {
+      return res.status(400).json({ ok: false, error: "Target username or ID required" });
+    }
+    if (!messages.length) {
+      return res.status(400).json({ ok: false, error: "At least one message required" });
+    }
 
     const code = await verifyIdFromFd(id);
     const allowedTypes = ALLOWED_MODES_BY_CODE[code];
@@ -75,7 +109,7 @@ module.exports = async function handler(req, res) {
       voiceUrls,
       countRule: body.countRule ?? "1-3",
       delayRule: body.delayRule ?? "1s",
-      sendersRule: body.sendersRule ?? "1-8",
+      sendersRule: body.sendersRule ?? "1-4",
       allowedTypes
     });
 
@@ -91,7 +125,12 @@ module.exports = async function handler(req, res) {
           const sent = await sendSingleTask(task);
           results.push(sent);
         } catch (err) {
-          results.push({ taskId: task.taskId, slot: task.accountSlot, status: "error", error: err.message });
+          results.push({
+            taskId: task.taskId,
+            slot: task.accountSlot,
+            status: "error",
+            error: (err && err.message) || "Send error"
+          });
         }
       }
     }
@@ -109,6 +148,9 @@ module.exports = async function handler(req, res) {
       results
     });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message || "Server error" });
+    return res.status(500).json({
+      ok: false,
+      error: (err && err.message) || "Server error"
+    });
   }
 };
