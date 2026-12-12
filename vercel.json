@@ -1,18 +1,10 @@
 {
-  "version": 2,
   "rewrites": [
     { "source": "/main", "destination": "/main.html" },
-    { "source": "/main.html", "destination": "/main.html" },
     { "source": "/fd", "destination": "/api/fd.js" },
     { "source": "/api/fd", "destination": "/api/fd.js" },
     { "source": "/a", "destination": "/api/a.js" },
     { "source": "/api/a", "destination": "/api/a.js" },
-    { "source": "/api/dispatch", "destination": "/api/dispatch.js" },
-    { "source": "/api/dispatch.js", "destination": "/api/dispatch.js" }
-  ],
-  "functions": {
-    "api/*.js": {
-      "maxDuration": 15
-    }
-  }
+    { "source": "/api/dispatch", "destination": "/api/dispatch.js" }
+  ]
 }
