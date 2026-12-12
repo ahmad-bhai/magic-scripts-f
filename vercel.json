@@ -6,7 +6,8 @@
     { "source": "/api/fd", "destination": "/api/fd.js" },
     { "source": "/a", "destination": "/api/a.js" },
     { "source": "/api/a", "destination": "/api/a.js" },
-    { "source": "/api/dispatch", "destination": "/api/dispatch.js" }
+    { "source": "/api/dispatch", "destination": "/api/dispatch.js" },
+    { "source": "/api/dispatch.js", "destination": "/api/dispatch.js" }
   ],
   "functions": {
     "api/fd.js": { "maxDuration": 15 },
