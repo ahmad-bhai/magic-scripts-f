@@ -1,5 +1,5 @@
 const {
-  ACCOUNTS_CONFIG,
+  BOTS_CONFIG,
   ALLOWED_MODES_BY_CODE,
   verifyIdFromFd,
   buildSchedule,
@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
       id,
       code,
       allowedTypes: ALLOWED_MODES_BY_CODE[code] || [],
-      totalAccountsConfigured: ACCOUNTS_CONFIG.length
+      totalBotsConfigured: BOTS_CONFIG.length
     });
   }
 
